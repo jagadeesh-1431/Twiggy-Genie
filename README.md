@@ -158,17 +158,17 @@ npm run eval
 
 Ran via `npm run eval` against the official intents in `data/raw/twiggy_genie_v1/intents.json` (end-to-end: `POST /api/eval/token` → Genie → Streamable HTTP `/mcp`):
 
-| Metric | `builtin` Run 1 (Before Fix) | `builtin` Run 2 (Current) | `gemini-3.5-flash-lite` (40 intents*) | `gemini-3.5-flash-lite` (25 intents, 0 fallbacks) |
-| --- | --- | --- | --- | --- |
-| **Actual providers used** | `builtin`: 40 | `builtin`: 40 | `gemini`: 37, `builtin`: 3 (503) | **`gemini`: 25** |
-| **Task success rate** | 39 / 40 (97.5%) | **40 / 40 (100.0%)** | 39 / 40 (97.5%) | **24 / 25 (96.0%)** |
-| **Constraint violations** | 1 | **0** | 1 (`#5`) | 1 (`#5`) |
-| **Avg MCP tool calls / intent** | 2.20 | 2.83 | 3.05 | 3.72 |
-| **Avg / P50 latency** | 38 ms / 25 ms | 57 ms / 58 ms | 15.97 s / 4.93 s† | 14.02 s / 5.78 s† |
-| **Tokens (in / out)** | 0 / 0 | 0 / 0 | 571,063 / 5,911 | 452,266 / 4,215 |
-| **Estimated cost (USD)** | `$0` | `$0` | `$0.059473` | **`$0.046917`** |
+| Metric | `builtin` Run 1 (Before Fix) | `builtin` Run 2 (Current) | `gemini-3.5-flash-lite` (40 intents*) | `gemini-3.5-flash-lite` (25 intents, Before #5 Fix) | `gemini-3.5-flash-lite` (25 intents, Current) |
+| --- | --- | --- | --- | --- | --- |
+| **Actual providers used** | `builtin`: 40 | `builtin`: 40 | `gemini`: 37, `builtin`: 3 (503) | `gemini`: 25 | **`gemini`: 25 (0 fallbacks)** |
+| **Task success rate** | 39 / 40 (97.5%) | **40 / 40 (100.0%)** | 39 / 40 (97.5%) | 24 / 25 (96.0%) | **25 / 25 (100.0%)** |
+| **Constraint violations** | 1 | **0** | 1 (`#5`) | 1 (`#5`) | **0** |
+| **Avg MCP tool calls / intent** | 2.20 | 2.83 | 3.05 | 3.72 | 3.80 |
+| **Avg / P50 latency** | 38 ms / 25 ms | 57 ms / 58 ms | 15.97 s / 4.93 s† | 14.02 s / 5.78 s† | 14.09 s / 6.05 s† |
+| **Tokens (in / out)** | 0 / 0 | 0 / 0 | 571,063 / 5,911 | 452,266 / 4,215 | 482,337 / 4,573 |
+| **Estimated cost (USD)** | `$0` | `$0` | `$0.059473` | `$0.046917` | **`$0.050063`** |
 
-> *\*In the 40-intent Gemini run, 3 intents hit transient HTTP `503` high-demand responses from Gemini and cleanly fell back to `builtin`. The 25-intent run executed 100% on live `gemini-3.5-flash-lite` with zero fallbacks.*
+> *\*In the 40-intent Gemini run, 3 intents hit transient HTTP `503` high-demand responses from Gemini and cleanly fell back to `builtin`. Both 25-intent runs executed 100% on live `gemini-3.5-flash-lite` with zero fallbacks.*
 > *†Live Gemini latency includes free-tier `429` retry/backoff waits (`retryDelay` pacing in `src/server/agent/llm.ts`).*
 
 ### Real Eval Failures Found & What Changed
