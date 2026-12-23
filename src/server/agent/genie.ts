@@ -75,6 +75,7 @@ export async function runGenieTurn(opts: RunGenieOptions): Promise<GenieTurnOutp
         role: 'assistant',
         content: turn.text,
         toolCalls: turn.toolCalls,
+        rawGeminiParts: turn.rawGeminiParts,
       });
 
       for (const tc of turn.toolCalls) {

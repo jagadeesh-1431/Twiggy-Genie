@@ -4,6 +4,7 @@ import type { McpToolDef } from './mcpClient.js';
 export interface LlmTurnResult {
   text: string;
   toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }>;
+  rawGeminiParts?: Array<Record<string, unknown>>;
   inputTokens: number;
   outputTokens: number;
   estimatedCostUsd: number;
@@ -15,9 +16,11 @@ export interface LlmMessage {
   toolCallId?: string;
   toolName?: string;
   toolCalls?: Array<{ id: string; name: string; args: Record<string, unknown> }>;
+  rawGeminiParts?: Array<Record<string, unknown>>;
 }
 
 const PRICING_PER_1M: Record<string, { in: number; out: number }> = {
+  'gemini-3.5-flash-lite': { in: 0.1, out: 0.4 },
   'gemini-2.5-flash': { in: 0.15, out: 0.6 },
   'llama-3.3-70b-versatile': { in: 0.59, out: 0.79 },
   'openai/gpt-4o-mini': { in: 0.15, out: 0.6 },
@@ -29,10 +32,36 @@ function estimateCost(model: string, inputTokens: number, outputTokens: number):
   return (inputTokens * rate.in + outputTokens * rate.out) / 1_000_000;
 }
 
+const GEMINI_ALLOWED_SCHEMA_KEYS = new Set([
+  'type',
+  'format',
+  'description',
+  'nullable',
+  'enum',
+  'properties',
+  'required',
+  'items',
+  'minimum',
+  'maximum',
+  'minItems',
+  'maxItems',
+  'minLength',
+  'maxLength',
+  'anyOf',
+]);
+
 function sanitizeSchemaForGemini(schema: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(schema)) {
-    if (k === '$schema' || k === 'additionalProperties' || k === 'default') continue;
+    if (k === 'exclusiveMinimum' && typeof v === 'number') {
+      if (out.minimum === undefined) out.minimum = v;
+      continue;
+    }
+    if (k === 'exclusiveMaximum' && typeof v === 'number') {
+      if (out.maximum === undefined) out.maximum = v;
+      continue;
+    }
+    if (!GEMINI_ALLOWED_SCHEMA_KEYS.has(k)) continue;
     if (k === 'properties' && v && typeof v === 'object') {
       const props: Record<string, unknown> = {};
       for (const [pk, pv] of Object.entries(v as Record<string, unknown>)) {
@@ -40,14 +69,22 @@ function sanitizeSchemaForGemini(schema: Record<string, unknown>): Record<string
           props[pk] = sanitizeSchemaForGemini(pv as Record<string, unknown>);
         }
       }
-      out.properties = props;
+      if (Object.keys(props).length > 0) {
+        out.properties = props;
+      }
     } else if (k === 'items' && v && typeof v === 'object') {
       out.items = sanitizeSchemaForGemini(v as Record<string, unknown>);
+    } else if (k === 'anyOf' && Array.isArray(v)) {
+      out.anyOf = v
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+        .map(sanitizeSchemaForGemini);
+    } else if (k === 'required' && Array.isArray(v)) {
+      if (v.length > 0) out.required = v;
     } else {
       out[k] = v;
     }
   }
-  if (!out.type) out.type = 'object';
+  if (!out.type && !out.anyOf) out.type = 'object';
   return out;
 }
 
@@ -64,12 +101,16 @@ export async function callGemini(
     if (m.role === 'user') {
       contents.push({ role: 'user', parts: [{ text: m.content }] });
     } else if (m.role === 'assistant') {
-      const parts: Array<Record<string, unknown>> = [];
-      if (m.content) parts.push({ text: m.content });
-      for (const tc of m.toolCalls || []) {
-        parts.push({ functionCall: { name: tc.name, args: tc.args } });
+      if (m.rawGeminiParts && m.rawGeminiParts.length > 0) {
+        contents.push({ role: 'model', parts: m.rawGeminiParts });
+      } else {
+        const parts: Array<Record<string, unknown>> = [];
+        if (m.content) parts.push({ text: m.content });
+        for (const tc of m.toolCalls || []) {
+          parts.push({ functionCall: { name: tc.name, args: tc.args } });
+        }
+        contents.push({ role: 'model', parts: parts.length ? parts : [{ text: '' }] });
       }
-      contents.push({ role: 'model', parts: parts.length ? parts : [{ text: '' }] });
     } else if (m.role === 'tool') {
       let parsed: Record<string, unknown> = {};
       try {
@@ -77,10 +118,21 @@ export async function callGemini(
       } catch {
         parsed = { text: m.content };
       }
-      contents.push({
-        role: 'user',
-        parts: [{ functionResponse: { name: m.toolName || 'tool', response: parsed } }],
-      });
+      const fnRespPart = { functionResponse: { name: m.toolName || 'tool', response: parsed } };
+      const prev = contents[contents.length - 1];
+      if (
+        prev &&
+        prev.role === 'user' &&
+        Array.isArray(prev.parts) &&
+        (prev.parts as Array<Record<string, unknown>>).every((p) => 'functionResponse' in p)
+      ) {
+        (prev.parts as Array<Record<string, unknown>>).push(fnRespPart);
+      } else {
+        contents.push({
+          role: 'user',
+          parts: [fnRespPart],
+        });
+      }
     }
   }
 
@@ -89,11 +141,17 @@ export async function callGemini(
     contents,
     tools: [
       {
-        functionDeclarations: tools.map((t) => ({
-          name: t.name,
-          description: t.description,
-          parameters: sanitizeSchemaForGemini(t.inputSchema),
-        })),
+        functionDeclarations: tools.map((t) => {
+          const params = sanitizeSchemaForGemini(t.inputSchema);
+          const decl: Record<string, unknown> = {
+            name: t.name,
+            description: t.description,
+          };
+          if (params.properties && Object.keys(params.properties as Record<string, unknown>).length > 0) {
+            decl.parameters = params;
+          }
+          return decl;
+        }),
       },
     ],
     generationConfig: { temperature: 0.2 },
@@ -137,6 +195,7 @@ export async function callGemini(
   return {
     text: textParts.join('\n').trim(),
     toolCalls,
+    rawGeminiParts: parts,
     inputTokens,
     outputTokens,
     estimatedCostUsd: estimateCost(model, inputTokens, outputTokens),

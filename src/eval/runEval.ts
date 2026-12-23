@@ -33,6 +33,7 @@ interface SampleIntent {
 interface IntentEvalResult {
   id: number;
   text: string;
+  provider_used: string;
   passed: boolean;
   violations: string[];
   tool_calls: number;
@@ -154,6 +155,7 @@ async function run() {
     results.push({
       id: intent.id,
       text: intent.text,
+      provider_used: out.meta.provider,
       passed: violations.length === 0,
       violations,
       tool_calls: out.toolCalls.length,
@@ -176,9 +178,17 @@ async function run() {
   );
   const totalCostUsd = Number(results.reduce((s, r) => s + r.cost_usd, 0).toFixed(6));
 
+  const providerCounts: Record<string, number> = {};
+  for (const r of results) {
+    providerCounts[r.provider_used] = (providerCounts[r.provider_used] || 0) + 1;
+  }
+  const fallbackCount = results.filter((r) => r.provider_used !== provider).length;
+
   const summary = {
     timestamp: new Date().toISOString(),
     provider,
+    providers_used: providerCounts,
+    fallback_count: fallbackCount,
     total_intents: results.length,
     passed: passedCount,
     task_success_rate_pct: Number(((passedCount / results.length) * 100).toFixed(1)),
@@ -196,12 +206,14 @@ async function run() {
   fs.writeFileSync(path.resolve(process.cwd(), 'eval-results.json'), JSON.stringify(summary, null, 2));
 
   console.log('=== EVAL SUMMARY ===');
-  console.log(`Provider:              ${summary.provider}`);
+  console.log(`Configured provider:   ${summary.provider}`);
+  console.log(`Actual providers used: ${JSON.stringify(summary.providers_used)}${fallbackCount ? ` (${fallbackCount} fell back!)` : ''}`);
   console.log(`Intents run:           ${summary.total_intents}`);
   console.log(`Passed:                ${summary.passed}/${summary.total_intents} (${summary.task_success_rate_pct}%)`);
   console.log(`Constraint violations: ${summary.constraint_violations}`);
   console.log(`Avg tool calls:        ${summary.avg_tool_calls}`);
   console.log(`Avg / P50 latency:     ${summary.avg_latency_ms}ms / ${summary.p50_latency_ms}ms`);
+  console.log(`Tokens (in / out):     ${summary.total_input_tokens} / ${summary.total_output_tokens}`);
   console.log(`Total cost (USD):      $${summary.total_cost_usd}`);
   if (summary.failures.length > 0) {
     console.log('\nFailures:');
