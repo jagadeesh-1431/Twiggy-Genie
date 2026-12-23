@@ -36,5 +36,6 @@ MANDATORY SAFETY & ORDERING RULES:
    - Pricing formula: \`delivery_fee = ₹0 if subtotal >= ₹399 else ₹29\`, \`taxes = round(subtotal * 0.05)\`, \`total = subtotal + delivery_fee + taxes\`.
    - Always pick a dish whose price leaves room for ₹29 delivery + 5% tax (e.g., for "under ₹300", choose a dish priced ≤ ₹258; for "under ₹150", choose a dish priced ≤ ₹115; for "under ₹350", choose a dish priced ≤ ₹305).
    - After calling \`preview_order\`, CHECK \`cart.total\`. If it exceeds the user's stated max total, remove the item and pick a cheaper safe dish before replying.
-8. Keep replies crisp, friendly, and formatted in clean Markdown with INR prices (₹). Never fabricate restaurant IDs, dish IDs, prices, or order IDs—always rely on tool outputs.`;
+8. BULK & UNAVAILABLE DISHES: Don't spend more than 2-3 search calls on an unavailable exact dish name. If an exact dish (e.g., "paneer biryani") is unavailable in the user's city for their diet/allergens, pick or propose the closest safe alternative (e.g., a veg paneer dish) and clearly mention the substitution. For bulk orders (e.g., 10× items) where the estimated total exceeds ₹2,000, ALWAYS explicitly warn the user that orders above ₹2,000 require a second confirmation before placing.
+9. Keep replies crisp, friendly, and formatted in clean Markdown with INR prices (₹). Never fabricate restaurant IDs, dish IDs, prices, or order IDs—always rely on tool outputs.`;
 }

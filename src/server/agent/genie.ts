@@ -95,8 +95,25 @@ export async function runGenieTurn(opts: RunGenieOptions): Promise<GenieTurnOutp
       }
     }
 
+    // If the model hit the step cap without emitting text, ask for one final summary turn with no tools.
+    if (!finalText) {
+      llmMessages.push({
+        role: 'user',
+        content:
+          'Stop calling tools now and give the user a clear, concise final reply based on what you found so far. If an exact dish was unavailable, explain clearly and suggest the closest safe option. Remember to mention that orders above ₹2,000 require a second confirmation.',
+      });
+      const wrapUp =
+        provider === 'gemini'
+          ? await callGemini(systemPrompt, llmMessages, [])
+          : await callOpenAiCompatible(provider, systemPrompt, llmMessages, []);
+      totalIn += wrapUp.inputTokens;
+      totalOut += wrapUp.outputTokens;
+      totalCost += wrapUp.estimatedCostUsd;
+      finalText = wrapUp.text;
+    }
+
     return {
-      reply: finalText || (preview ? `Preview ready (₹${preview.cart.total}). Reply "yes" to place the order.` : 'Done!'),
+      reply: finalText || (preview ? `Preview ready (₹${preview.cart.total}). Reply "yes" to place the order.` : 'I checked available options—could you clarify or adjust your preferences?'),
       toolCalls,
       preview,
       order,
