@@ -1,0 +1,43 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "description": "Twiggy Genie: food delivery Commerce API, authenticated Streamable HTTP MCP server, and streaming AI ordering assistant",
+  "type": "module",
+  "scripts": {
+    "dev": "node --no-warnings --import tsx src/server/index.ts",
+    "dev:web": "vite",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build:web": "vite build",
+    "build": "npm run build:server && npm run build:web",
+    "start": "node --no-warnings dist/server/server/index.js",
+    "seed": "node --no-warnings --import tsx src/server/seed.ts",
+    "test": "node --no-warnings --import tsx --test tests/*.test.ts",
+    "eval": "node --no-warnings --import tsx src/eval/runEval.ts"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/cors": "^2.8.18",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

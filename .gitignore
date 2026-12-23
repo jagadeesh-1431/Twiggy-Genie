@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/twiggy.db
+data/twiggy.db-wal
+data/twiggy.db-shm
+.env
+.env.local
+eval-results.json
+*.log
+.DS_Store
+Thumbs.db
