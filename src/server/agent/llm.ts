@@ -88,6 +88,32 @@ function sanitizeSchemaForGemini(schema: Record<string, unknown>): Record<string
   return out;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function parseRetryDelayMs(errText: string, attempt: number): number {
+  const m = errText.match(/"retryDelay"\s*:\s*"([\d.]+)s"/i) || errText.match(/retry in ([\d.]+)s/i);
+  if (m) {
+    const secs = Number(m[1]);
+    if (Number.isFinite(secs) && secs > 0) return Math.min(65000, Math.ceil(secs * 1000) + 500);
+  }
+  return Math.min(30000, 4000 * 2 ** attempt);
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, providerLabel: string): Promise<Response> {
+  const maxRetries = 4;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const resp = await fetch(url, init);
+    if (resp.status !== 429 || attempt === maxRetries) return resp;
+    const bodyText = await resp.text();
+    const waitMs = parseRetryDelayMs(bodyText, attempt);
+    console.warn(`[llm] ${providerLabel} returned 429 rate limit, retrying in ${Math.round(waitMs / 1000)}s (attempt ${attempt + 1}/${maxRetries})...`);
+    await sleep(waitMs);
+  }
+  return fetch(url, init);
+}
+
 export async function callGemini(
   systemPrompt: string,
   messages: LlmMessage[],
@@ -157,11 +183,15 @@ export async function callGemini(
     generationConfig: { temperature: 0.2 },
   };
 
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const resp = await fetchWithRetry(
+    url,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    'gemini'
+  );
   if (!resp.ok) {
     const errText = await resp.text();
     throw new Error(`Gemini API ${resp.status}: ${errText.slice(0, 300)}`);
@@ -249,26 +279,30 @@ export async function callOpenAiCompatible(
     }
   }
 
-  const resp = await fetch(settings.url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${settings.key}`,
+  const resp = await fetchWithRetry(
+    settings.url,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${settings.key}`,
+      },
+      body: JSON.stringify({
+        model: settings.model,
+        temperature: 0.2,
+        messages: oaiMessages,
+        tools: tools.map((t) => ({
+          type: 'function',
+          function: {
+            name: t.name,
+            description: t.description,
+            parameters: t.inputSchema,
+          },
+        })),
+      }),
     },
-    body: JSON.stringify({
-      model: settings.model,
-      temperature: 0.2,
-      messages: oaiMessages,
-      tools: tools.map((t) => ({
-        type: 'function',
-        function: {
-          name: t.name,
-          description: t.description,
-          parameters: t.inputSchema,
-        },
-      })),
-    }),
-  });
+    provider
+  );
 
   if (!resp.ok) {
     const errText = await resp.text();

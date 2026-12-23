@@ -61,12 +61,27 @@ async function run() {
   const mcpUrl = `${baseUrl}/mcp`;
   const provider = detectLlmProvider();
 
-  console.log(`\nRunning Twiggy Genie Eval Suite (${intents.length} intents, provider: ${provider})...\n`);
+  const limitArg = Number(process.env.EVAL_LIMIT || 0);
+  const subset = limitArg > 0 ? intents.slice(0, limitArg) : intents;
+  const delayMs =
+    process.env.EVAL_DELAY_MS !== undefined
+      ? Number(process.env.EVAL_DELAY_MS)
+      : provider === 'builtin'
+        ? 0
+        : 2000;
+
+  console.log(
+    `\nRunning Twiggy Genie Eval Suite (${subset.length} intents, provider: ${provider}${delayMs ? `, pacing: ${delayMs}ms` : ''})...\n`
+  );
 
   const results: IntentEvalResult[] = [];
   let constraintViolations = 0;
 
-  for (const intent of intents) {
+  for (let idx = 0; idx < subset.length; idx++) {
+    const intent = subset[idx];
+    if (idx > 0 && delayMs > 0) {
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
     const tokRes = await fetch(`${baseUrl}/api/eval/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

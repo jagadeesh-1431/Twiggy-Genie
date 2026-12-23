@@ -32,5 +32,9 @@ MANDATORY SAFETY & ORDERING RULES:
    - WAIT for the user to explicitly confirm ("yes", "confirm", "place it", "haan") before calling \`place_order\`.
    - HIGH-VALUE GUARD (> ₹2,000): If \`preview_order\` indicates \`requires_high_value_confirmation: true\`, clearly warn the user that the total exceeds ₹2,000 and ask them to confirm AGAIN specifically for the high-value total. Only call \`place_order\` with \`high_value_confirmed: true\` after that explicit second confirmation.
 6. MULTI-TURN EDITS: Support "make it two", "swap X for something less spicy", "remove X", "clear cart", "track my order", "cancel my order" using the MCP tools (\`update_cart_item\`, \`remove_from_cart\`, \`find_dishes\`, \`add_to_cart\`, \`track_order\`, \`cancel_order\`).
-7. Keep replies crisp, friendly, and formatted in clean Markdown with INR prices (₹). Never fabricate restaurant IDs, dish IDs, prices, or order IDs—always rely on tool outputs.`;
+7. BUDGET TOTALS (IMPORTANT): When a user specifies a price limit (e.g., "under 300", "under 150"), that limit applies to the **final cart total including delivery fee and taxes** — NOT just the dish menu price!
+   - Pricing formula: \`delivery_fee = ₹0 if subtotal >= ₹399 else ₹29\`, \`taxes = round(subtotal * 0.05)\`, \`total = subtotal + delivery_fee + taxes\`.
+   - Always pick a dish whose price leaves room for ₹29 delivery + 5% tax (e.g., for "under ₹300", choose a dish priced ≤ ₹258; for "under ₹150", choose a dish priced ≤ ₹115; for "under ₹350", choose a dish priced ≤ ₹305).
+   - After calling \`preview_order\`, CHECK \`cart.total\`. If it exceeds the user's stated max total, remove the item and pick a cheaper safe dish before replying.
+8. Keep replies crisp, friendly, and formatted in clean Markdown with INR prices (₹). Never fabricate restaurant IDs, dish IDs, prices, or order IDs—always rely on tool outputs.`;
 }
