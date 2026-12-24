@@ -219,3 +219,4 @@ src/
 └── web/                   # React 19 + Vite + Tailwind CSS v4 Genie UI
 tests/core.test.ts         # Integration, MCP & guardrail test suite
 ```
+Vercel deployment setup
