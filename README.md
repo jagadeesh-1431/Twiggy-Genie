@@ -10,7 +10,7 @@ Built for **India AI Open · Round 2 · AI Engineer (Build)**.
    - Seeded from the official v1 dataset: **120 restaurants** (6 cities, 9 closed, 8 prompt-injected) and **3,000 dishes** (`R001`–`R120`, `D0001`–`D3000` preserved verbatim).
    - Filters: city, query, cuisine, veg/jain/diet, max price, min rating, spice level, allergen exclusions, open status, and delivery ETA (`prep_minutes + Haversine travel_minutes`).
    - Full order lifecycle (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, cancellable only while `PLACED` or `ACCEPTED`) driven by a background simulator with live SSE pushes (`GET /api/orders/:id/stream`).
-   - Per-user auth (`scrypt` salted password hashing, HMAC-SHA256 hashed bearer tokens in SQLite) with strict isolation across carts, confirmations, orders, and chat sessions.
+ - Per-user auth (`scrypt` salted password hashing, HMAC-SHA256 hashed bearer tokens stored in Neon PostgreSQL) with strict isolation across carts, confirmations, orders, and chat sessions.
 
 2. **Remote Twiggy MCP Server** (`/mcp`, `src/server/mcp/server.ts`):
    - Official `@modelcontextprotocol/sdk` **Streamable HTTP** endpoint (stateless mode for universal compatibility with Claude Desktop, Cursor, MCP Inspector, and direct JSON-RPC clients).
@@ -108,7 +108,7 @@ cp .env.example .env
 # 3. Build server + web app
 npm run build
 
-# 4. Run production server (auto-seeds SQLite on first boot)
+# 4. Run production server (auto-seeds PostgreSQL on first boot)
 npm start
 ```
 
@@ -198,7 +198,7 @@ All **8/8** test suites pass:
 src/
 ├── server/
 │   ├── config.ts          # Env config & LLM provider auto-detection
-│   ├── db.ts              # SQLite (node:sqlite WAL) schema & indexes
+│   ├── db.ts              # PostgreSQL database schema, queries & indexes
 │   ├── seed.ts            # Seeds dataset v1 + demo user
 │   ├── guardrails.ts      # Allergen, diet, closed, >₹2000, injection sanitizer, ETA
 │   ├── auth.ts            # scrypt passwords, hashed bearer tokens, /api/eval/token helper
