@@ -2,7 +2,7 @@
 
 ## High-Level Design
 
-Twiggy Genie is built as a single cohesive Node.js 24 + TypeScript service exposing three interfaces over one shared commerce & guardrail engine backed by SQLite (`node:sqlite` WAL mode):
+Twiggy Genie is built as a single cohesive Node.js 24 + TypeScript service exposing three interfaces over one shared commerce & guardrail engine backed by PostgreSQL (Neon):
 
 ```text
 External MCP Clients (Claude Desktop / Cursor / MCP Inspector / Evaluator)
@@ -13,7 +13,7 @@ External MCP Clients (Claude Desktop / Cursor / MCP Inspector / Evaluator)
         ├──► Shared Commerce & Guardrail Layer (src/server/commerce.ts + guardrails.ts)
         │          │
         │          ▼
-        │    SQLite (WAL + FK constraints): users, auth_tokens, restaurants,
+        │    PostgreSQL (Neon): users, auth_tokens, restaurants,
         │    dishes, cart_items, order_confirmations, orders, chat_messages,
         │    group_orders, group_order_items
         │
