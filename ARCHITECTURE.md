@@ -27,6 +27,7 @@ External MCP Clients (Claude Desktop / Cursor / MCP Inspector / Evaluator)
 1. **Zero drift between Genie and external MCP clients**: Genie calls `/mcp` using the official MCP client SDK, discovering tools with `listTools()` and executing them via `callTool()`. Any schema, auth, or guardrail enforced on `/mcp` automatically applies to Genie.
 2. **Simple, reliable deployment**: One container/process serves the React SPA (`dist/web`), REST API (`/api/*`), automated eval token endpoint (`POST /api/eval/token`), and Streamable HTTP MCP server (`/mcp`) on the same origin and port.
 3. **Stateless Streamable HTTP MCP**: `StreamableHTTPServerTransport` runs with `sessionIdGenerator: undefined` and creates a scoped `McpServer` bound to the authenticated user per request — compatible with MCP Inspector, Claude Desktop, Cursor, direct JSON-RPC probes, and horizontal scaling.
+4. Health monitoring: GET /api/health provides a health-check endpoint for deployment monitoring.
 
 ## Security & Code-Enforced Guardrails
 
