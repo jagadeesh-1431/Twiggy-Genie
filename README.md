@@ -220,3 +220,36 @@ src/
 tests/core.test.ts         # Integration, MCP & guardrail test suite
 ```
 Vercel deployment setup
+
+## Feature Status
+
+| Feature | Status |
+|---|---|
+| User authentication | Complete |
+| Restaurant and dish discovery | Complete |
+| Conversational AI food ordering | Complete |
+| Cart management | Complete |
+| Order preview and confirmation | Complete |
+| Dietary and allergen guardrails | Complete |
+| Budget validation | Complete |
+| Group ordering | Implemented |
+| Live order tracking | Implemented |
+| MCP server and ordering tools | Complete |
+| Prompt-injection protection | Implemented |
+| Gemini integration with fallback | Implemented |
+
+### Known Limitations
+- The backend is hosted on Render's free tier and may take time to wake after inactivity.
+- Restaurant, menu, and order data use a seeded demonstration dataset.
+- AI responses depend on external provider availability and API limits.
+- Order processing and tracking are simulated; this is not a live restaurant delivery network.
+
+## AI Usage Log
+
+AI tools were used as development assistants during this project.
+
+- **ChatGPT:** Assisted with technical explanations, debugging, deployment guidance, and documentation improvements.
+- **Antigravity:** Assisted with code editing and implementation changes.
+- I reviewed and tested the application, worked through deployment configuration, and verified the live application.
+
+AI assistance was used to support development; the project implementation and final submission were reviewed by me.
